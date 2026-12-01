@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Evolve — Recherche Produit</title>
+<meta name="robots" content="noindex, nofollow" />
+<style>
+/* ===== Palette : noir + couleurs vives, surfaces SOLIDES (pas de rgba/opacité) ===== */
+:root{
+  --bg:#0a0a0d;
+  --surface:#141419;
+  --surface-2:#1b1b22;
+  --surface-3:#232330;
+  --line:#2a2a34;
+  --line-2:#3a3a47;
+  --text:#f5f5f7;
+  --text-2:#a6a6b3;
+  --text-3:#767683;
+
+  --indigo:#8b93ff; --indigo-bg:#1a1c38; --indigo-line:#343a72;
+  --violet:#b195ff; --violet-bg:#211a38; --violet-line:#413272;
+  --emerald:#4ade9a; --emerald-bg:#11291f; --emerald-line:#1f5540;
+  --amber:#fbbf4d; --amber-bg:#2a2210; --amber-line:#5c4a17;
+  --rose:#fb7d95;   --rose-bg:#2c1219;  --rose-line:#5c2634;
+  --cyan:#4fd6ee;   --cyan-bg:#0f2630;  --cyan-line:#1c4d5c;
+  --orange:#fca06a; --orange-bg:#2b1b12;--orange-line:#5c3a1f;
+  --grey:#9aa0ab;   --grey-bg:#1b1b22;  --grey-line:#2f2f3a;
+
+  --radius:12px; --sidebar:258px; --topbar:62px;
+}
+html[data-theme="light"]{
+  --bg:#f5f7fb; --surface:#ffffff; --surface-2:#f2f4f9; --surface-3:#eaeef6;
+  --line:#e2e6ef; --line-2:#cdd4e2; --text:#131722; --text-2:#4b5567; --text-3:#7b869a;
+  --indigo-bg:#eef0ff; --indigo-line:#c9cfff; --violet-bg:#f3eeff; --violet-line:#ddd0ff;
+  --emerald-bg:#e7f8ef; --emerald-line:#bdeed3; --amber-bg:#fdf6e3; --amber-line:#f0e0a8;
+  --rose-bg:#fdeef1; --rose-line:#f6ccd5; --cyan-bg:#e7f7fb; --cyan-line:#c0e9f2;
+  --orange-bg:#fdf1e9; --orange-line:#f3d6be; --grey-bg:#f2f4f9; --grey-line:#e2e6ef;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;font-size:14.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--text);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3,h4{margin:0;line-height:1.25;font-weight:650;letter-spacing:-.01em}
+code{background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:.86em}
+svg{width:17px;height:17px;vertical-align:-3px;flex:0 0 auto}
+.layout{display:flex;min-height:100vh}
+
+/* Sidebar */
+aside{width:var(--sidebar);flex:0 0 var(--sidebar);background:var(--surface);border-right:1px solid var(--line);position:fixed;top:0;bottom:0;left:0;overflow-y:auto;padding:16px 12px}
+.brand{display:flex;align-items:center;gap:11px;padding:6px 8px 16px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:var(--violet);color:#12121a;display:grid;place-items:center}
+.brand b{font-size:14.5px;display:block}.brand span{font-size:11px;color:var(--text-3)}
+nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--text-2);font-size:13.4px;font-weight:500;margin:1px 0}
+nav a:hover{background:var(--surface-2);color:var(--text);text-decoration:none}
+nav a.active{background:var(--surface-3);color:var(--text);font-weight:650}
+nav a .dot{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);flex:0 0 auto}
+nav a.active .dot{color:#0d0d13}
+nav .grp{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-3);padding:16px 10px 6px;font-weight:750}
+/* couleurs de nav */
+.c-indigo{--c:var(--indigo);--cbg:var(--indigo-bg);--cln:var(--indigo-line)}
+.c-violet{--c:var(--violet);--cbg:var(--violet-bg);--cln:var(--violet-line)}
+.c-emerald{--c:var(--emerald);--cbg:var(--emerald-bg);--cln:var(--emerald-line)}
+.c-amber{--c:var(--amber);--cbg:var(--amber-bg);--cln:var(--amber-line)}
+.c-rose{--c:var(--rose);--cbg:var(--rose-bg);--cln:var(--rose-line)}
+.c-cyan{--c:var(--cyan);--cbg:var(--cyan-bg);--cln:var(--cyan-line)}
+.c-orange{--c:var(--orange);--cbg:var(--orange-bg);--cln:var(--orange-line)}
+.c-grey{--c:var(--grey);--cbg:var(--grey-bg);--cln:var(--grey-line)}
+nav a.active .dot{background:var(--c);border-color:var(--c)}
+
+/* Topbar */
+.wrap{margin-left:var(--sidebar);flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;height:var(--topbar);display:flex;align-items:center;gap:12px;padding:0 26px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .crumb{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--text-2);font-weight:600}
+.topbar .crumb .cdot{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--cbg,var(--surface-2));color:var(--c,var(--text-2));border:1px solid var(--cln,var(--line))}
+.topbar .crumb b{color:var(--text)}
+.topbar .grow{flex:1}
+.search{position:relative;width:260px;max-width:38vw}
+.search svg{position:absolute;left:10px;top:9px;color:var(--text-3)}
+.search input{width:100%;padding:8px 10px 8px 33px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:9px;font-size:13px;outline:none}
+.search input:focus{border-color:var(--line-2)}
+.iconbtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--text-2);padding:7px 11px;border-radius:9px;font-size:12.5px;font-weight:650;cursor:pointer}
+.iconbtn:hover{background:var(--surface-2);color:var(--text)}
+.gpill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;font-size:12px;color:var(--text-2);font-weight:650}
+.gbar{width:70px;height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.gbar i{display:block;height:100%;width:0;background:var(--emerald)}
+
+main{padding:32px 26px 100px;max-width:1060px;width:100%;margin:0 auto}
+
+/* Section headers */
+section{scroll-margin-top:calc(var(--topbar) + 14px);margin-bottom:52px}
+.sec-head{display:flex;align-items:flex-start;gap:13px;margin-bottom:18px}
+.sec-head .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--cbg,var(--surface-2));color:var(--c,var(--text-2));border:1px solid var(--cln,var(--line));flex:0 0 auto}
+.sec-head .ic svg{width:20px;height:20px}
+.sec-head h2{font-size:21px;font-weight:700}
+.sec-head .sub{color:var(--text-2);font-size:12.8px;margin-top:2px}
+.hr{height:1px;background:var(--line);margin:0 0 20px}
+.lead{color:var(--text-2);margin:0 0 18px;max-width:75ch}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:0 0 14px}
+.card>h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.grid{display:grid;gap:14px}.grid.two{grid-template-columns:1fr 1fr}.grid.three{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.grid.two,.grid.three{grid-template-columns:1fr}}
+.kpi{background:var(--cbg,var(--surface));border:1px solid var(--cln,var(--line));border-radius:var(--radius);padding:16px 18px}
+.kpi .k-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface);color:var(--c);border:1px solid var(--cln);margin-bottom:10px}
+.kpi b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:750}
+.kpi span{font-size:15px;font-weight:700;color:var(--text)}
+.kpi p{margin:4px 0 0;font-size:12.5px;color:var(--text-2)}
+
+/* Flow steps */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.flow{grid-template-columns:1fr 1fr}}
+.flow a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;position:relative}
+.flow a:hover{border-color:var(--cln);text-decoration:none;background:var(--surface-2)}
+.flow .num{width:30px;height:30px;border-radius:9px;background:var(--cbg);color:var(--c);border:1px solid var(--cln);display:grid;place-items:center;font-weight:800;font-size:13px;margin-bottom:10px}
+.flow b{display:block;font-size:14px;color:var(--text)}
+.flow p{margin:4px 0 0;font-size:12.5px;color:var(--text-2)}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:900px){.quick{grid-template-columns:1fr 1fr}}
+.quick a{display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:13px 15px;color:var(--text);font-weight:600;font-size:13.6px}
+.quick a:hover{border-color:var(--cln);text-decoration:none;background:var(--surface-2)}
+.quick .qi{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--cbg);color:var(--c);border:1px solid var(--cln);flex:0 0 auto}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:7px;font-size:11px;font-weight:750;border:1px solid var(--line)}
+.b-green{background:var(--emerald-bg);color:var(--emerald);border-color:var(--emerald-line)}
+.b-amber{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line)}
+.b-red{background:var(--rose-bg);color:var(--rose);border-color:var(--rose-line)}
+.b-blue{background:var(--indigo-bg);color:var(--indigo);border-color:var(--indigo-line)}
+.b-grey{background:var(--surface-2);color:var(--text-2);border-color:var(--line)}
+
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{padding:8px 0 8px 18px;position:relative;border-bottom:1px solid var(--line);color:var(--text-2)}
+ul.clean li:last-child{border-bottom:none}
+ul.clean li b{color:var(--text)}
+ul.clean li:before{content:"";position:absolute;left:0;top:16px;width:5px;height:5px;border-radius:50%;background:var(--c,var(--text-3))}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding:12px 0 12px 46px;border-bottom:1px solid var(--line);color:var(--text-2)}
+ol.steps li:last-child{border-bottom:none}
+ol.steps li b{color:var(--text)}
+ol.steps li:before{content:counter(s);position:absolute;left:0;top:11px;width:30px;height:30px;border-radius:9px;background:var(--cbg,var(--surface-3));border:1px solid var(--cln,var(--line-2));color:var(--c,var(--text));display:grid;place-items:center;font-weight:800;font-size:12.5px}
+
+table{width:100%;border-collapse:collapse;font-size:13.4px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--surface-2);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:750}
+td{color:var(--text-2)}td b{color:var(--text)}
+tr:last-child td{border-bottom:none}
+.callout{border:1px solid var(--line);border-left:3px solid var(--c,var(--line-2));background:var(--surface);border-radius:0 9px 9px 0;padding:12px 16px;margin:14px 0;color:var(--text-2);font-size:13.5px}
+.callout b{color:var(--text)}
+.callout.ok{border-left-color:var(--emerald)}
+.callout.warn{border-left-color:var(--amber)}
+.callout.danger{border-left-color:var(--rose)}
+.check{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:var(--surface)}
+.check input{margin-top:3px;width:16px;height:16px;accent-color:var(--emerald);cursor:pointer}
+.check.done label{text-decoration:line-through;color:var(--text-3)}
+.check label{cursor:pointer;font-size:13.6px;color:var(--text)}
+details{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 16px;margin:0 0 10px}
+details summary{cursor:pointer;font-weight:650;padding:13px 0;font-size:14px;display:flex;align-items:center;gap:9px;color:var(--text)}
+details summary::marker{color:var(--c,var(--text-3))}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+details p,details ul{color:var(--text-2)}
+.copy{cursor:pointer;font-size:11px;color:var(--text-2);border:1px solid var(--line);border-radius:7px;padding:3px 9px;background:var(--surface-2);margin-left:auto}
+.copy:hover{color:var(--text)}
+.small{font-size:12.5px;color:var(--text-3)}
+.footer{color:var(--text-3);font-size:12px;padding:26px 0 0;border-top:1px solid var(--line);margin-top:30px}
+pre{white-space:pre-wrap;font-size:12.6px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:14px;overflow:auto;color:var(--text-2);margin:0}
+
+/* Workbook */
+.wb{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.wb-top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.wb-top .grow{flex:1}
+.wb-top .tag{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--emerald);font-weight:700}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:none;background:transparent;color:var(--text-3);font-size:12.9px;font-weight:650;padding:13px 16px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.tabs button:hover{color:var(--text)}
+.tabs button.active{color:var(--text);border-bottom-color:var(--c,var(--text))}
+.sheet{padding:16px;overflow:auto}
+.sheet .hint{font-size:12.5px;color:var(--text-2);margin-bottom:14px}
+table.grid{border-collapse:separate;border-spacing:0;font-size:12.6px;min-width:100%}
+table.grid th{position:sticky;top:0;z-index:1;background:var(--surface-2);white-space:nowrap;border-bottom:1px solid var(--line);border-right:1px solid var(--line);font-size:10.5px;padding:8px;color:var(--text-3)}
+table.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;background:var(--surface)}
+table.grid td.calc{background:var(--surface-2);color:var(--text);font-weight:750;text-align:center;padding:8px;white-space:nowrap}
+table.grid td .cellin{border:none;background:transparent;color:var(--text);font-size:12.6px;padding:8px;width:100%;min-width:76px;outline:none}
+table.grid td .cellin:focus{background:var(--surface-3);box-shadow:inset 0 0 0 1px var(--line-2)}
+table.grid td select.cellin{appearance:none;cursor:pointer}
+.linkcell{display:flex;align-items:center;gap:4px}
+.linkcell .cellin{flex:1}
+.openlink{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);border-radius:6px;color:var(--indigo);background:var(--surface-2);flex:0 0 auto}
+.openlink:hover{text-decoration:none;background:var(--surface-3)}
+.openlink[hidden]{display:none}
+.calcgrid{display:grid;grid-template-columns:340px 1fr;gap:24px}
+@media(max-width:820px){.calcgrid{grid-template-columns:1fr}}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11.5px;font-weight:750;color:var(--text-3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.field input,.field select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font-size:13.5px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--indigo)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res .box{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.res .box b{display:block;font-size:10.5px;color:var(--text-3);font-weight:750;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.res .box span{font-size:16.5px;font-weight:750;color:var(--text)}
+.verdict{border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;margin-top:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;height:3px;background:var(--violet);transform:scaleX(0);transform-origin:left;transition:transform .25s;z-index:50}
+@media print{aside,.topbar,.wb-top,.bar{display:none}.wrap{margin-left:0}main{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="logo" id="brandIcon"></div><div><b>Evolve</b><span>Recherche produit</span></div></div>
+  <nav id="nav"></nav>
+</aside>
+
+<div class="wrap">
+  <header class="topbar" id="topbar">
+    <div class="crumb" id="crumb"></div>
+    <div class="grow"></div>
+    <div class="search" id="searchBox"></div>
+    <span class="gpill" id="progressPill"></span>
+    <button class="iconbtn" id="themeBtn"></button>
+    <button class="iconbtn" id="printBtn"></button>
+  </header>
+  <main id="top">
+    <div id="content"></div>
+    <div class="footer">Evolve — Recherche Produit · sauvegarde locale automatique · données 2025/2026</div>
+  </main>
+</div>
+<div class="bar" id="bar"></div>
+
+<script>
+/* ===== ICONS ===== */
+const P=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC={
+  home:P('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'),
+  cal:P('<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v3M16 3v3"/>'),
+  bulb:P('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.4c.6.6 1 1.6 1 2.6h6c0-1 .4-2 1-2.6A6 6 0 0 0 12 3Z"/>'),
+  target:P('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>'),
+  trophy:P('<path d="M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M9 20h6M12 13v7"/>'),
+  wrench:P('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3Z"/>'),
+  flask:P('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/>'),
+  build:P('<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h6M9 11h6M9 15h3"/>'),
+  chart:P('<path d="M4 19V5M4 19h16"/><path d="M8 15v-3M12 15V8M16 15v-5"/>'),
+  tool:P('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3Z"/>'),
+  factory:P('<path d="M3 21V10l6 4V10l6 4V6l6 4v11H3Z"/><path d="M7 21v-4h4v4"/>'),
+  gift:P('<rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M3 12h18M12 8v13M12 8S9.5 3 7.5 4.5 9 8 12 8Zm0 0s2.5-5 4.5-3.5S15 8 12 8Z"/>'),
+  calc:P('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0"/>'),
+  check:P('<path d="M4 12.5l5 5 11-11"/>'),
+  alert:P('<path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v5M12 17h.01"/>'),
+  ruler:P('<path d="M3 8l5-5 13 13-5 5L3 8Z"/><path d="M8 6l2 2M11 9l2 2M6 11l2 2M9 14l2 2"/>'),
+  mail:P('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+  book:P('<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4Z"/><path d="M17 7h3v13h-3"/>'),
+  file:P('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>'),
+  search:P('<circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/>'),
+  moon:P('<path d="M20 13A8 8 0 0 1 11 4a8 8 0 1 0 9 9Z"/>'),
+  sun:P('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5 3.6 3.6M20.4 20.4 19 19M19 5l1.4-1.4M3.6 20.4 5 19"/>'),
+  print:P('<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 16h10v5H7z"/>'),
+  plus:P('<path d="M12 5v14M5 12h14"/>'),
+  trash:P('<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'),
+  save:P('<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 15h8"/>'),
+  download:P('<path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>'),
+  upload:P('<path d="M12 21V9M7 13l5-5 5 5M4 3h16"/>'),
+  reset:P('<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>'),
+  layers:P('<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>'),
+  shield:P('<path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6l-7-3Z"/>'),
+  flag:P('<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>'),
+  arrow:P('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  rocket:P('<path d="M14 4c3 0 6 3 6 6-2 5-7 8-11 9l-2-2c1-4 4-9 7-13Z"/><circle cx="14.5" cy="9.5" r="1.5"/>'),
+  king:P('<path d="M4 8l4 4 4-6 4 6 4-4v10H4z"/>')
+};
+
+/* ===== STORE ===== */
+const KEY='evolve_pr_v3';
+const COUNTRIES_DEFAULT=[
+ {code:'FR',nom:'France',dev:'EUR',sym:'€',tva:20,pay:1.5,droit:20,cpm:12,cvr:1.4,ship:6,note:'TVA 20% · IOSS ≤150€ · très concurrentiel'},
+ {code:'BE',nom:'Belgique',dev:'EUR',sym:'€',tva:21,pay:1.5,droit:21,cpm:12.5,cvr:1.3,ship:6,note:'TVA 21% · FR/NL'},
+ {code:'NL',nom:'Pays-Bas',dev:'EUR',sym:'€',tva:21,pay:1.5,droit:21,cpm:13,cvr:1.4,ship:6,note:'TVA 21%'},
+ {code:'DE',nom:'Allemagne',dev:'EUR',sym:'€',tva:19,pay:1.5,droit:19,cpm:13.5,cvr:1.3,ship:6,note:'TVA 19% · retours élevés'},
+ {code:'ES',nom:'Espagne',dev:'EUR',sym:'€',tva:21,pay:1.5,droit:21,cpm:10.5,cvr:1.3,ship:6,note:'TVA 21% · CPM bas'},
+ {code:'IT',nom:'Italie',dev:'EUR',sym:'€',tva:22,pay:1.5,droit:22,cpm:10.5,cvr:1.3,ship:6,note:'TVA 22%'},
+ {code:'PT',nom:'Portugal',dev:'EUR',sym:'€',tva:23,pay:1.5,droit:23,cpm:9.5,cvr:1.3,ship:6,note:'TVA 23%'},
+ {code:'IE',nom:'Irlande',dev:'EUR',sym:'€',tva:23,pay:1.5,droit:23,cpm:12,cvr:1.4,ship:7,note:'TVA 23%'},
+ {code:'UK',nom:'Royaume-Uni',dev:'GBP',sym:'£',tva:20,pay:1.5,droit:20,cpm:14,cvr:1.4,ship:7,note:'TVA 20% · seuil 135£'},
+ {code:'US',nom:'États-Unis',dev:'USD',sym:'$',tva:0,pay:2.9,droit:0,cpm:18,cvr:1.6,ship:8,note:'Pas de TVA fédérale · de minimis 800$'},
+ {code:'CA',nom:'Canada',dev:'CAD',sym:'C$',tva:5,pay:2.9,droit:13,cpm:16,cvr:1.5,ship:9,note:'TPS 5% + provinces'},
+ {code:'MX',nom:'Mexique',dev:'MXN',sym:'$',tva:16,pay:3.4,droit:19,cpm:8,cvr:1.2,ship:7,note:'TVA 16% · COD populaire'},
+ {code:'CH',nom:'Suisse',dev:'CHF',sym:'CHF',tva:8.1,pay:2.9,droit:8,cpm:16,cvr:1.5,ship:8,note:'TVA 8,1% · fort pouvoir d’achat'},
+ {code:'AT',nom:'Autriche',dev:'EUR',sym:'€',tva:20,pay:1.5,droit:20,cpm:12.5,cvr:1.3,ship:6,note:'TVA 20%'},
+ {code:'SE',nom:'Suède',dev:'SEK',sym:'kr',tva:25,pay:1.5,droit:25,cpm:13,cvr:1.4,ship:8,note:'TVA 25%'},
+ {code:'PL',nom:'Pologne',dev:'PLN',sym:'zł',tva:23,pay:1.5,droit:23,cpm:9,cvr:1.3,ship:6,note:'TVA 23% · CPM bas'},
+ {code:'AU',nom:'Australie',dev:'AUD',sym:'A$',tva:10,pay:1.9,droit:5,cpm:15,cvr:1.5,ship:9,note:'GST 10%'},
+ {code:'NZ',nom:'Nouvelle-Zélande',dev:'NZD',sym:'NZ$',tva:15,pay:1.9,droit:15,cpm:15,cvr:1.5,ship:9,note:'GST 15%'},
+ {code:'AE',nom:'Émirats (UAE)',dev:'AED',sym:'AED',tva:5,pay:2.9,droit:5,cpm:14,cvr:1.5,ship:8,note:'TVA 5%'},
+ {code:'SA',nom:'Arabie Saoudite',dev:'SAR',sym:'SAR',tva:15,pay:2.9,droit:5,cpm:11,cvr:1.3,ship:8,note:'TVA 15% · COD'},
+ {code:'BR',nom:'Brésil',dev:'BRL',sym:'R$',tva:17,pay:3.9,droit:60,cpm:7,cvr:1.1,ship:10,note:'Taxes import élevées'},
+ {code:'JP',nom:'Japon',dev:'JPY',sym:'¥',tva:10,pay:3.9,droit:0,cpm:17,cvr:1.6,ship:9,note:'TVA 10%'},
+ {code:'SG',nom:'Singapour',dev:'SGD',sym:'S$',tva:9,pay:2.9,droit:9,cpm:16,cvr:1.5,ship:8,note:'GST 9%'}
+];
+const USD2L={EUR:0.92,GBP:0.79,USD:1,CAD:1.36,MXN:17.5,CHF:0.88,SEK:10.5,PLN:4.0,AUD:1.5,NZD:1.65,AED:3.67,SAR:3.75,BRL:5.0,JPY:150,SGD:1.34};
+function defaults(){return{
+  countries:JSON.parse(JSON.stringify(COUNTRIES_DEFAULT)),
+  calc:{country:'FR',cost:8,ship:4,qty:1,price:39.9,cpa:18,shopfee:0},
+  m1:[{produit:'Correcteur anti-cernes',lien:'kalodata.com',plateforme:'TikTok',prix:32,cost:9,ship:3,ventes:'1 980',tendance:'Forte hausse',marque:'Non',tm:'Non',angle:'Transformation',avatar:'Oui',meca:'Oui',poids:0.1,notes:''}],
+  m2:[{produit:'Collier anti-aboiement',aov:'Oui',marge:'Oui',tendance:'Oui',leger:'Oui',desir:4,scope:4,aware:'Solution aware',soph:3,demarque:'Renommer la techno',meca:'Oui',avatar:'Non',conviction:'Oui'}],
+  pipeline:[{produit:'',methode:'Kalodata',date:'',statut:'À tester',depense:0,ventes:0,decision:''}],
+  checks:{}
+};}
+let S;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))||defaults();}catch(e){S=defaults();}
+  S=Object.assign(defaults(),S);S.calc=Object.assign(defaults().calc,S.calc||{});}
+const bar=document.getElementById('bar');
+function save(){localStorage.setItem(KEY,JSON.stringify(S));bar.style.transform='scaleX(1)';setTimeout(()=>bar.style.transform='scaleX(0)',300);}
+window.addEventListener('beforeunload',()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}});
+load();
+
+/* ===== NAV ===== */
+const NAV=[
+ {grp:'Démarrer'},
+ {id:'accueil',ic:'home',t:'Accueil',c:'violet'},
+ {id:'plan',ic:'cal',t:'Plan 48h / 7j / 30j',c:'cyan'},
+ {grp:'Bases communes'},
+ {id:'desir',ic:'bulb',t:'Le Désir',c:'amber'},
+ {id:'awareness',ic:'target',t:"Niveaux d'awareness",c:'emerald'},
+ {id:'sophistication',ic:'trophy',t:'Sophistication du marché',c:'violet'},
+ {id:'mecanisme',ic:'wrench',t:'Mécanisme & Avatar',c:'rose'},
+ {grp:'Méthodes'},
+ {id:'m1',ic:'flask',t:'Méthode 1 · Kalodata',c:'indigo'},
+ {id:'m2',ic:'build',t:'Méthode 2 · Brand Building',c:'emerald'},
+ {id:'m3',ic:'chart',t:'Méthode 3 · 8-Figure',c:'cyan'},
+ {grp:'Workbook'},
+ {id:'workbook',ic:'layers',t:'Workbook (calculs)',c:'amber'},
+ {grp:'Ressources'},
+ {id:'outils',ic:'tool',t:'Outils',c:'indigo'},
+ {id:'fournisseurs',ic:'factory',t:'Fournisseurs',c:'orange'},
+ {id:'offres',ic:'gift',t:'Offres',c:'rose'},
+ {grp:'Action'},
+ {id:'checklist',ic:'check',t:'Checklist de test',c:'emerald'},
+ {id:'risques',ic:'shield',t:'Compliance & risques',c:'rose'},
+ {id:'benchmarks',ic:'ruler',t:'Benchmarks',c:'cyan'},
+ {id:'templates',ic:'mail',t:'Templates',c:'violet'},
+ {id:'glossaire',ic:'book',t:'Glossaire',c:'indigo'},
+ {id:'sources',ic:'file',t:'Sources',c:'grey'}
+];
+const CMAP={};NAV.forEach(n=>{if(n.id)CMAP[n.id]={t:n.t,c:n.c,ic:n.ic};});
+document.getElementById('nav').innerHTML=NAV.map(n=>n.grp?`<div class="grp">${n.grp}</div>`:`<a href="#${n.id}" data-id="${n.id}" class="c-${n.c}"><span class="dot">${IC[n.ic]}</span><span>${n.t}</span></a>`).join('');
+document.getElementById('brandIcon').innerHTML=IC.rocket;
+document.getElementById('searchBox').innerHTML=IC.search+'<input id="search" placeholder="Rechercher…">';
+document.getElementById('printBtn').innerHTML=IC.print+' PDF';
+document.getElementById('progressPill').innerHTML=IC.check+' <span id="progressTxt">0 %</span><span class="gbar"><i id="progressBar"></i></span>';
+
+/* ===== CONTENT ===== */
+const C=document.getElementById('content');
+const SEC=(id,c,ic,title,sub)=>`<div class="sec-head c-${c}" style="--x:0"><div class="ic">${IC[ic]}</div><div><h2>${title}</h2><div class="sub">${sub||''}</div></div></div><div class="hr"></div>`;
+C.innerHTML=`
+<section id="accueil" class="c-violet">
+  <div class="sec-head"><div class="ic">${IC.rocket}</div><div><h2>Bienvenue sur ta recherche produit</h2><div class="sub">Suis le guide, tu ne peux pas te perdre</div></div></div>
+  <div class="hr"></div>
+  <p class="lead">Tout le process d'Evolve, organisé : bases communes, 3 méthodes, outils, fournisseurs et un workbook Excel intégré qui calcule et sauvegarde tout seul.</p>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="kpi c-emerald"><div class="k-ic">${IC.king}</div><b>AOV cible</b><span>≥ 60 $</span><p>Sinon dur de scaler</p></div>
+    <div class="kpi c-indigo"><div class="k-ic">${IC.chart}</div><b>Marge</b><span>≥ 3x</span><p>Idéal 5x sur coût+ship</p></div>
+    <div class="kpi c-cyan"><div class="k-ic">${IC.target}</div><b>Tendance</b><span>Non déclinante</span><p>Google Trends 5 ans</p></div>
+    <div class="kpi c-rose"><div class="k-ic">${IC.wrench}</div><b>Différenciation</b><span>Mécanisme / Avatar</span><p>Sinon skip le produit</p></div>
+  </div>
+  <h3 style="margin:26px 0 12px">Par où commencer (dans l'ordre)</h3>
+  <div class="flow">
+    <a href="#desir" class="c-amber"><div class="num">1</div><b>Comprendre les bases</b><p>Désir, awareness, sophistication</p></a>
+    <a href="#m1" class="c-indigo"><div class="num">2</div><b>Choisir une méthode</b><p>Kalodata, Brand Building, 8-Figure</p></a>
+    <a href="#workbook" class="c-amber"><div class="num">3</div><b>Remplir le workbook</b><p>Coûts, marge, verdict auto</p></a>
+    <a href="#checklist" class="c-emerald"><div class="num">4</div><b>Suivre la checklist</b><p>Étape par étape jusqu'au lancement</p></a>
+  </div>
+  <h3 style="margin:26px 0 12px">Accès rapide</h3>
+  <div class="quick">
+    <a href="#m1" class="c-indigo"><span class="qi">${IC.flask}</span> Méthode 1 · Kalodata</a>
+    <a href="#m2" class="c-emerald"><span class="qi">${IC.build}</span> Méthode 2 · Brand Building</a>
+    <a href="#m3" class="c-cyan"><span class="qi">${IC.chart}</span> Méthode 3 · 8-Figure</a>
+    <a href="#workbook" class="c-amber"><span class="qi">${IC.layers}</span> Workbook Excel</a>
+    <a href="#outils" class="c-indigo"><span class="qi">${IC.tool}</span> Outils</a>
+    <a href="#fournisseurs" class="c-orange"><span class="qi">${IC.factory}</span> Fournisseurs</a>
+  </div>
+</section>
+
+<section id="plan" class="c-cyan">${SEC('plan','cyan','cal',"Plan d'action 48h / 7j / 30j","Quoi faire, dans l'ordre")}
+<div class="grid three">
+<div class="card"><h3>${IC.flag} Premières 48 h</h3><ul class="clean"><li>Lire les bases : Désir, Awareness, Sophistication</li><li>Créer un compte Kalodata (code <code>evolve10</code>)</li><li>Comprendre AOV ≥ 60 $ & marge ≥ 3x</li><li>Choisir une verticale proche de tes intérêts</li></ul></div>
+<div class="card"><h3>${IC.target} 7 premiers jours</h3><ul class="clean"><li>Lister 15-20 produits (Kalodata, 7 j, &gt; 15 $)</li><li>Éliminer marques connues + trademarks</li><li>Estimer le CA concurrent (SimilarWeb)</li><li>Analyser angles & avis</li><li>Sélectionner 1 produit</li><li>Demander un devis fournisseur</li></ul></div>
+<div class="card"><h3>${IC.chart} 30 premiers jours</h3><ul class="clean"><li>Riper 10-20 vidéos + clear metadata</li><li>Créer une landing alignée à l'ad</li><li>Lancer et tracker (dépense, ventes, ROAS)</li><li>Boucle de feedback</li><li>Après traction : créas propres + branding</li></ul></div></div>
+<div class="callout warn"><b>Mindset :</b> tu peux faire marcher n'importe quel produit — la difficulté varie. Attends-toi à échouer d'abord ; la chance se remplace par les répétitions et les boucles de feedback.</div></section>
+
+<section id="desir" class="c-amber">${SEC('desir','amber','bulb','Le Désir',"La base de tout")}
+<p class="lead">On ne crée pas le désir : il existe déjà. Ton job est de <b>canaliser</b> un désir présent. Le désir = « l'angle » de ton ad, le vent arrière qui la pousse.</p>
+<div class="grid two">
+<div class="card"><h3>Deux types</h3><ul class="clean"><li><b>Permanent</b> — Santé, Richesse, Relations (long terme)</li><li><b>Tendance</b> — crypto, IA, Saint-Valentin (court terme)</li></ul></div>
+<div class="card"><h3>Force du désir</h3><ul class="clean"><li><b>Intensité</b> — migraine sévère vs petit mal de tête</li><li><b>Scope</b> — combien de personnes le partagent</li><li>Vise le désir le plus dominant atteignable</li></ul></div></div>
+<details><summary>${IC.bulb} Exemple (sport) : du faible au fort</summary><p>Molle des mollets, prendre du muscle, avoir des abdos, puis <b>avoir un physique sain</b>. Plus le désir est large et intense, plus l'ad peut scaler.</p></details>
+<details><summary>${IC.bulb} Cas réel : le désir change tout un business</summary><p>Client « anti-coupure de patins » : un accident médiatisé fait exploser le désir, passage de 10-15 k$/j à <b>200 k$ en une journée</b>, à 36x MER, sans changer produit ni budget.</p></details>
+<div class="callout ok"><b>Deux versions de chaque produit :</b> <b>physique</b> (composants, justifie la qualité) et <b>fonctionnel</b> (le résultat acheté). Le client achète d'abord le fonctionnel.</div></section>
+
+<section id="awareness" class="c-emerald">${SEC('awareness','emerald','target',"Niveaux d'awareness","Où en est le prospect")}
+<table><tr><th>Niveau</th><th>Le prospect…</th><th>Difficulté</th></tr>
+<tr><td><b>1. Unaware</b></td><td>ignore le problème</td><td><span class="badge b-red">Très dur</span></td></tr>
+<tr><td><b>2. Problem aware</b></td><td>connaît le problème, pas la solution</td><td><span class="badge b-amber">Dur</span></td></tr>
+<tr><td><b>3. Solution aware</b></td><td>connaît le type de solution</td><td><span class="badge b-green">Accessible</span></td></tr>
+<tr><td><b>4. Product aware</b></td><td>connaît ta catégorie</td><td><span class="badge b-green">Facile</span></td></tr>
+<tr><td><b>5. Most aware</b></td><td>connaît ton produit, hésite</td><td><span class="badge b-green">Le plus facile</span></td></tr></table>
+<div class="callout"><b>Règle :</b> plus le prospect est « aware », plus c'est facile. Débutant, vise <b>solution aware</b> ou <b>product aware</b>.</div></section>
+
+<section id="sophistication" class="c-violet">${SEC('sophistication','violet','trophy','Sophistication du marché','Niveaux 1 à 5')}
+<table><tr><th>Niveau</th><th>Marché</th><th>Ton angle</th></tr>
+<tr><td><b>1</b></td><td>Innovation</td><td>Tu peux tout affirmer</td></tr>
+<tr><td><b>2</b></td><td>Quelques concurrents</td><td>Reprendre l'angle qui marche + l'améliorer</td></tr>
+<tr><td><b>3</b></td><td>Concurrence installée</td><td>Nouveau mécanisme / nouvelle preuve</td></tr>
+<tr><td><b>4</b></td><td>Beaucoup d'affirmations</td><td>Se positionner « le meilleur »</td></tr>
+<tr><td><b>5</b></td><td>Saturation</td><td>Reset : nouveau mécanisme OU nouvel avatar</td></tr></table>
+<div class="callout ok"><b>Le hack :</b> un <b>nouveau mécanisme</b> ou <b>avatar</b> fait retomber la sophistication à 1, tu peux refaire des affirmations fortes.</div>
+<details><summary>${IC.trophy} Exemples</summary><ul class="clean"><li><b>Shilajit</b> : résine transformée en gummies = nouveau mécanisme.</li><li><b>Stanley</b> : gourde d'ouvriers repositionnée en avatar Gen-Z.</li><li><b>Astronaut projector</b> : produit ancien, nouvel avatar TikTok, 10 M$ l'an 1.</li></ul></details></section>
+
+<section id="mecanisme" class="c-rose">${SEC('mecanisme','rose','wrench','Les 2 façons de se démarquer','Mécanisme ou avatar sous-servi')}
+<div class="grid two">
+<div class="card"><h3>${IC.wrench} MÉCANISME</h3><ul class="clean"><li>Nouvelle forme / format</li><li>Renommer une feature existante</li><li>Améliorer le produit (ex : 20 % plus long)</li><li>Mettre en avant la feature que le marché veut</li></ul></div>
+<div class="card"><h3>${IC.target} AVATAR</h3><ul class="clean"><li>Un profil ignoré par le marché</li><li>Un usage / scénario différent</li><li>Une nouvelle génération / communauté</li></ul></div></div>
+<div class="callout danger"><b>Règle d'or :</b> ni mécanisme NI avatar sous-servi, évite le produit.</div></section>
+
+<section id="m1" class="c-indigo">${SEC('m1','indigo','flask','Méthode 1 · Kalodata','TikTok Shop vers Meta Ads')}
+<div class="callout warn"><b>Prérequis :</b> comprendre Désir + Sophistication avant.</div>
+<ol class="steps">
+<li><b>Kalodata</b>, onglet Produit. Filtre : <b>7 derniers jours</b>, <b>prix &gt; 15 $</b>, <b>ventes en forte hausse</b>. Code <code>evolve10</code>.</li>
+<li><b>Écarter les grandes marques</b> (Goli, Shark, Comfrt…). Vérif Google + réseaux sociaux.</li>
+<li><b>Vérifier le trademark</b> (USPTO TESS / Claude). Si déposé, change de nom de marque ET de produit.</li>
+<li><b>SimilarWeb</b>, estimer le CA : <code>visites × CVR(~1 %) × AOV</code>. Reste conservateur.</li>
+<li><b>Recherche manuelle</b> : top vidéos Kalodata + <b>commentaires</b> (angle, cible, objections).</li>
+<li><b>Meta Ads Library + Atria</b> : avatar sous-servi ou mécanisme à exploiter.</li>
+<li><b>Google Trends</b> (5 ans) : niche non déclinante.</li>
+<li><b>Économie</b> : AOV ≥ 60 $, marge ≥ 3x, breakeven ROAS (workbook).</li>
+<li><b>Riper</b> 10-20 vidéos + <b>clear metadata</b>.</li>
+<li><b>Créas propres</b> : dépasse la créa volée (le rip = preuve de traction).</li>
+</ol>
+<div class="grid two" style="margin-top:14px">
+<div class="card"><h3>${IC.check} Critères</h3><ul class="clean"><li>Ventes 7j en hausse</li><li>Prix &gt; 15 $</li><li>Pas de grande marque</li><li>Pas de brevet / contrefaçon</li><li>Tendance non déclinante</li><li>Marge ≥ 3x</li></ul></div>
+<div class="card"><h3>${IC.alert} Red flags</h3><ul class="clean"><li>Marque connue</li><li>Produit breveté</li><li>High-ticket débutant</li><li>Produit lourd</li><li>Ultra-saisonnier</li><li>Saturé sans angle</li></ul></div></div></section>
+
+<section id="m2" class="c-emerald">${SEC('m2','emerald','build','Méthode 2 · Brand Building','« Make any product work »')}
+<div class="grid two">
+<div class="card"><h3>${IC.check} Critères produit</h3><ul class="clean"><li><b>AOV ≥ 60 $</b> après bundle</li><li><b>Marge ≥ 3x</b> (idéal 5x)</li><li>Tendance non déclinante</li><li>Léger</li><li>Aligné à tes intérêts</li><li>Oublie la LTV au début</li></ul></div>
+<div class="card"><h3>${IC.bulb} Comment ça marche</h3><ul class="clean"><li>Satisfaire un <b>désir de masse</b></li><li>Se <b>démarquer</b> (mécanisme / avatar)</li><li>Mode facile : meilleur produit possible</li><li>« L'avis du marché » &gt; le tien</li></ul></div></div>
+<div class="callout ok"><b>3 filtres :</b> Magnitude du désir, Awareness, Sophistication. Ni mécanisme ni avatar, skip.</div>
+<details><summary>${IC.chart} Saturation = opportunité</summary><p>Marché saturé = grand marché. Nouveau mécanisme, repositionnement « le meilleur », avatar sous-servi ou feature renommée.</p></details>
+<details><summary>${IC.chart} Compounding : reste sur un avatar</summary><p>RX Bar (exit 600 M$) puis nouvelle marque valorisée 700 M$ en 1 an, car expertise du vertical. Creuse un avatar : tes skills composent.</p></details></section>
+
+<section id="m3" class="c-cyan">${SEC('m3','cyan','chart','Méthode 3 · 8-Figure Blueprint',"Le produit d'abord")}
+<div class="card"><p style="color:var(--text-2);margin-top:0">Le succès dépend de ta connaissance combinée de <b>ton marché</b> (désirs, awareness, sophistication) et <b>ton produit</b> (physique & fonctionnel), puis de ta capacité à générer du contenu, créer des créas gagnantes et optimiser le messaging.</p>
+<ul class="clean"><li>Apple n'a pas « mieux marketé » le Blackberry : elle a <b>fait un meilleur produit</b>.</li><li>Des ads et sites médiocres marchent quand le <b>produit</b> est fort.</li></ul>
+<h3 style="margin-top:16px">Les 5 questions</h3><ol class="steps"><li>Faiblesses de mon produit ?</li><li>Points forts ?</li><li>Ce qui le rend <b>unique</b> ?</li><li>Face aux alternatives, lequel est <b>supérieur</b> ?</li><li>Et surtout : <b>l'avis du MARCHÉ</b>.</li></ol></div></section>
+
+<section id="outils" class="c-indigo">${SEC('outils','indigo','tool',"Stack d'outils","Kalodata est le seul payant indispensable")}
+<div class="card" style="padding:0;overflow:hidden"><table id="toolsTable"></table></div>
+<div class="callout warn"><b>Toolsuite</b> = 50+ outils ecom pour un abonnement, code <code>ORIGINS10</code> (-10 %).</div></section>
+
+<section id="fournisseurs" class="c-orange">${SEC('fournisseurs','orange','factory','Fournisseurs & supply chain','')}
+<div class="card"><h3>Mate Dropshipping (Chine) — partenaire Evolve</h3><ul class="clean"><li><b>Aucun minimum quotidien</b> (exclusif communauté)</li><li>Sourcing rapide, option <b>3PL US</b></li><li>Support dédié, QC, branding custom</li><li>Contact : WhatsApp (<code>bit.ly/4l0H3cS</code>) ou DM Skool <b>@Yohn Ding</b></li></ul></div>
+<div class="card"><h3>Autres options</h3><ul class="clean"><li><b>AliExpress</b> — test, estimation prix, reverse image search</li><li><b>Agents 1688 / CJ / Zendrop</b> — alternatives</li></ul></div></section>
+
+<section id="offres" class="c-rose">${SEC('offres','rose','gift','Offres',"Booster l'AOV")}
+<div class="grid two">
+<div class="card"><h3>Pourquoi</h3><ul class="clean"><li>Une bonne offre peut <b>2x la dépense et 3x le ROAS</b></li><li>Connais tes chiffres avant de lancer</li><li>L'offre monte l'AOV, plus de place pour le CPA</li></ul></div>
+<div class="card"><h3>Types</h3><ul class="clean"><li>BOGO / « 2 pour X »</li><li>Bundles & packs</li><li>Cadeau offert</li><li>Remise palier</li><li>Abonnement</li></ul></div></div>
+<div class="callout"><b>Astuce :</b> produit trop cheap, passe au format 28 jours, ajoute un BOGO puis des add-ons pour dépasser 60 $ d'AOV.</div></section>
+
+<section id="checklist" class="c-emerald">${SEC('checklist','emerald','check','Checklist de test','Coche au fur et à mesure')}
+<div id="checkWrap"></div></section>
+
+<section id="risques" class="c-rose">${SEC('risques','rose','shield','Compliance & risques','')}
+<div class="grid two">
+<div class="card"><h3>Avant de vendre</h3><ul class="clean"><li>Nom / marque déposé ? (USPTO, EUIPO, Claude)</li><li>Brevet / contrefaçon ?</li><li>Produit réglementé ?</li><li>Restrictions d'import (lithium, liquides)</li><li>Allégations santé conformes (FTC, UE)</li></ul></div>
+<div class="card"><h3>Seuils & taxes (repères)</h3><ul class="clean"><li><b>US</b> : 800 $ de minimis</li><li><b>UE</b> : TVA dès 1 € (IOSS ≤150 €), droits &gt; 150 €</li><li><b>UK</b> : TVA 20 %, seuil 135 £</li><li><b>Canada</b> : seuil bas (20 C$)</li><li><b>MX / BR</b> : import complexe</li></ul></div></div>
+<div class="callout danger">Vérifie tes seuils et taxes réels. Le workbook utilise des <b>estimations</b>.</div></section>
+
+<section id="benchmarks" class="c-cyan">${SEC('benchmarks','cyan','ruler','Benchmarks','Repères DTC')}
+<table><tr><th>Indicateur</th><th>Fourchette saine</th><th>Commentaire</th></tr>
+<tr><td>CVR</td><td>1,5 % – 3,5 %</td><td>&lt; 1 % = offre / trafic à revoir</td></tr>
+<tr><td>AOV</td><td>≥ 60 $</td><td>En dessous, dur en long terme</td></tr>
+<tr><td>Marge brute</td><td>60 % – 75 %</td><td>Après COGS, avant pub</td></tr>
+<tr><td>Marge nette</td><td>15 % – 25 %</td><td>Après pub & frais</td></tr>
+<tr><td>ROAS breakeven</td><td>1,3x – 2,5x</td><td>Dépend de la marge</td></tr>
+<tr><td>ROAS cible</td><td>2,5x – 4x</td><td>Pour scaler</td></tr>
+<tr><td>CPA vs AOV</td><td>&lt; 50 % de l'AOV</td><td>Sinon tu coules</td></tr>
+<tr><td>CPM (US)</td><td>15 – 30 $</td><td>Plus haut en Q4</td></tr>
+<tr><td>Taux de retour</td><td>&lt; 5 %</td><td>Mode : plus élevé</td></tr>
+<tr><td>Chargeback</td><td>&lt; 1 %</td><td>À surveiller</td></tr></table></section>
+
+<section id="templates" class="c-violet">${SEC('templates','violet','mail','Templates','Prêts à copier')}
+<div class="card"><h3>Demande de devis fournisseur <button class="copy" onclick="copyTpl('tpl1')">Copier</button></h3>
+<pre id="tpl1">Bonjour, je viens de la part de la communauté Evolve.
+
+1) Lien du produit que je veux sourcer : ______
+2) Pays de vente visés : ______
+3) Commandes/jour actuelles : ______ (ou « aucune »)
+4) Exigences spécifiques (branding, packaging, 3PL US) : ______
+
+Pouvez-vous m'envoyer un devis (prix unitaire, MOQ, délai, shipping) ? Merci !</pre></div>
+<div class="card"><h3>Brief produit (recherche intentionnelle) <button class="copy" onclick="copyTpl('tpl2')">Copier</button></h3>
+<pre id="tpl2">PRODUIT : ______
+DÉSIR de masse visé : ______ (intensité /5, scope /5)
+AWARENESS : unaware / problem / solution / product / most
+SOPHISTICATION : niveau __ | comment je reset (mécanisme / avatar)
+AVATAR sous-servi : ______
+NOUVEAU MÉCANISME : ______
+AOV cible : ______  |  Coût+shipping : ______  |  Marge x___
+Tendance Google Trends (5 ans) : montante / plate / déclinante
+PREUVE de traction : ______
+COMMENT je me démarque : ______
+RAISON de tester (intention) : ______</pre></div>
+<div class="card"><h3>Boucle de feedback (après test) <button class="copy" onclick="copyTpl('tpl3')">Copier</button></h3>
+<pre id="tpl3">1) Qu'ai-je testé et pourquoi ?
+2) Résultat (dépense / ventes / ROAS / CVR) :
+3) Pourquoi je pense que ça a marché (ou pas) ?
+4) Qu'est-ce que je change à la prochaine itération ?
+5) Désir / angle / mécanisme / avatar confirmé ?</pre></div></section>
+
+<section id="glossaire" class="c-indigo">${SEC('glossaire','indigo','book','Glossaire','')}<div class="grid two" id="glossWrap"></div></section>
+
+<section id="sources" class="c-grey">${SEC('sources','grey','file','Sources & mentions','')}
+<div class="card"><p class="small" style="margin:0 0 8px">Contenu reformulé à partir des modules du programme <b>Evolve</b> (Spencer Pawliw / Easy A Media) : Product Research, Live Product Research w/ Kalodata, Brand Building Pt 1, Market Desires, Market Sophistication, 8-Figure Blueprint, Tools + Suppliers We Use.</p>
+<p class="small" style="margin:0">Avertissement : supports pédagogiques. Les valeurs par défaut (CPM, CVR, frais, douanes) sont des <b>estimations</b> à ajuster. Aucune garantie de résultat.</p></div></section>
+`;
+
+/* ===== Tools + glossary ===== */
+const TOOLS=[
+ ['Kalodata','Produits TikTok Shop tendance (indispensable)','https://www.kalodata.com/signup?tc=evolve10','~45$/mois · code evolve10'],
+ ['Toolsuite','50+ outils ecom bundlés','https://whop.com/toolsuite/x-origins/','code ORIGINS10'],
+ ['SimilarWeb','Estimer trafic / CA concurrent','https://pro.similarweb.com/','Gratuit'],
+ ['Atria','Spy pubs + swipe file','https://tryatria.com/?linkId=lp_879287&sourceId=shaun-eng','Payant'],
+ ['Meta Ads Library','Pubs FB / IG actives','https://www.facebook.com/ads/library','Gratuit'],
+ ['USPTO TESS','Vérifier un trademark (US)','https://tmsearch.uspto.gov/search/search-information','Gratuit'],
+ ['Google Trends','Tendance 5 ans','https://trends.google.com','Gratuit'],
+ ['AdSpy','Pubs FB / IG','https://app.adspy.com/','~149$/mois'],
+ ['Pipiads','Spy TikTok Ads','https://www.pipiads.com/','~260$/mois'],
+ ['Minea','Détection produits winning','https://www.minea.com/','Payant'],
+ ['CreativeOS','Organisation créatives','https://www.creativeos.com/?via=spencer','Affiliation'],
+ ['Arcads','UGC IA','https://www.arcads.ai/','Payant'],
+ ['Insense','Créateurs UGC','https://insense.pro/?ref=zjuznwy','Payant'],
+ ['Captions.ai','Sous-titres IA','http://captions.ai/','Payant'],
+ ['HeyGen','Avatars vidéo IA','https://www.heygen.com/','Payant'],
+ ['Perplexity Max','Recherche IA','https://www.perplexity.ai/','Payant'],
+ ['Foreplay','Swipe file','https://www.foreplay.co/','~99$/mois'],
+ ['Milanote','Organisation','https://milanote.com/register','Freemium'],
+ ['Leadsie','Demander les accès','https://www.leadsie.com/','Payant'],
+ ['Mate Dropshipping','Fournisseur Chine','https://bit.ly/4l0H3cS','Partenaire Evolve']
+];
+document.getElementById('toolsTable').innerHTML='<tr><th>Outil</th><th>Rôle</th><th>Lien</th><th>Prix / code</th></tr>'+
+ TOOLS.map(t=>`<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td><a href="${t[2]}" target="_blank" rel="noopener">${t[2].replace(/^https?:\/\//,'').split('/')[0]}</a></td><td>${t[3]}</td></tr>`).join('');
+const GLOSS=[['Désir (mass desire)','Force qui fait marcher la pub. Existe déjà, on canalise.'],['AOV','Panier moyen. Viser ≥ 60 $.'],['CVR','Taux de conversion = commandes / visites.'],['CPM','Coût pour 1000 impressions.'],['CPA','Coût par achat.'],['ROAS','CA / dépense pub.'],['Breakeven ROAS','ROAS à partir duquel tu ne perds plus.'],['MER','CA total / dépense pub totale.'],['Awareness','Niveau de conscience (1 unaware, 5 most aware).'],['Sophistication','Maturité du marché (1 innovation, 5 saturation).'],['Mécanisme','Comment ton produit résout le problème de façon perçue comme nouvelle.'],['Avatar sous-servi','Segment ignoré par la concurrence.'],['Rip','Télécharger la vidéo d’un concurrent (preuve de traction).'],['Clear metadata','Nettoyer les métadonnées d’une vidéo.'],['Truthful intent','Tester en réfléchissant au pourquoi.'],['Feedback loop','Analyser un test pour améliorer le suivant.']];
+document.getElementById('glossWrap').innerHTML=GLOSS.map(g=>`<div class="card"><h3>${g[0]}</h3><p class="small" style="font-size:13.2px;color:var(--text-2);margin:0">${g[1]}</p></div>`).join('');
+
+/* ===== WORKBOOK ===== */
+const WB=document.createElement('section');WB.id='workbook';WB.className='c-amber';
+WB.innerHTML=SEC('workbook','amber','layers','Workbook Excel intégré','Calculs automatiques · sauvegarde instantanée')+`
+<div class="wb">
+  <div class="wb-top">
+    <span class="tag">${IC.save} Sauvegarde auto</span>
+    <span class="grow"></span>
+    <button class="iconbtn" id="addRow">${IC.plus} Ligne</button>
+    <button class="iconbtn" id="delRow">${IC.trash} Suppr.</button>
+    <button class="iconbtn" id="expCsv">${IC.download} CSV</button>
+    <button class="iconbtn" id="expJson">${IC.download} Backup</button>
+    <button class="iconbtn" id="impJson">${IC.upload} Restaurer</button>
+    <button class="iconbtn" id="resetAll">${IC.reset} Réinit.</button>
+    <input type="file" id="fileIn" accept=".json" style="display:none">
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="sheet"></div>
+</div>`;
+document.querySelector('#checklist').parentNode.insertBefore(WB,document.querySelector('#checklist'));
+
+const SHEETS=[
+ {id:'calc',t:'Calculateur',ic:'calc'},
+ {id:'pays',t:'Pays & Paramètres',ic:'flag'},
+ {id:'m1',t:'Méthode 1 · Kalodata',ic:'flask'},
+ {id:'m2',t:'Méthode 2 · Brand Building',ic:'build'},
+ {id:'pipeline',t:'Pipeline',ic:'chart'}
+];
+let cur='calc';
+document.getElementById('tabs').innerHTML=SHEETS.map(s=>`<button data-s="${s.id}" class="${s.id===cur?'active':''}">${IC[s.ic]} ${s.t}</button>`).join('');
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.s;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.s===cur));render();});
+document.getElementById('addRow').onclick=()=>{
+ if(cur==='m1')S.m1.push({produit:'',lien:'',plateforme:'TikTok',prix:0,cost:0,ship:0,ventes:'',tendance:'Plate',marque:'Non',tm:'Non',angle:'',avatar:'Non',meca:'Non',poids:0,notes:''});
+ else if(cur==='m2')S.m2.push({produit:'',aov:'Non',marge:'Non',tendance:'Non',leger:'Non',desir:3,scope:3,aware:'Solution aware',soph:3,demarque:'',meca:'Non',avatar:'Non',conviction:'Non'});
+ else if(cur==='pipeline')S.pipeline.push({produit:'',methode:'Kalodata',date:'',statut:'À tester',depense:0,ventes:0,decision:''});
+ else return;save();render();};
+document.getElementById('delRow').onclick=()=>{if(cur==='calc'||cur==='pays')return;if(S[cur].length)S[cur].pop();save();render();};
+document.getElementById('expCsv').onclick=exportCsv;
+document.getElementById('expJson').onclick=()=>dl('evolve-backup.json',JSON.stringify(S,null,2),'application/json');
+document.getElementById('impJson').onclick=()=>document.getElementById('fileIn').click();
+document.getElementById('fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(defaults(),JSON.parse(r.result));save();render();renderChecks();}catch(x){alert('Fichier invalide');}};r.readAsText(f);};
+document.getElementById('resetAll').onclick=()=>{if(confirm('Réinitialiser TOUTES les données ?')){localStorage.removeItem(KEY);S=defaults();render();renderChecks();}};
+
+function country(code){return S.countries.find(c=>c.code===code)||S.countries[0];}
+function num(v){const n=parseFloat(v);return isFinite(n)?n:0;}
+function money(n,sym){return sym+' '+(isFinite(n)?n.toLocaleString('fr-FR',{maximumFractionDigits:2}):'—');}
+function m1compute(r){const aovok=r.prix>=60;const mult=(r.cost+r.ship)>0?r.prix/(r.cost+r.ship):0;const margeok=mult>=3;
+  const tw={'Forte hausse':2,'Stable':1,'Plate':1,'Déclin':-1}[r.tendance]??1;let sc=tw*2;
+  if(r.marque==='Oui')sc-=3;if(r.tm==='Oui')sc-=1;if(r.avatar==='Oui')sc+=1;if(r.meca==='Oui')sc+=1;if(aovok)sc+=1;if(margeok)sc+=2;
+  const v=sc>=7?'WIN':(sc>=3?'À TESTER':'SKIP');return {aovok,mult,margeok,score:sc,verdict:v};}
+function m2compute(r){const keys=['aov','marge','tendance','leger','meca','avatar','conviction'];const cnt=keys.filter(k=>r[k]==='Oui').length;
+  const go=(r.aov==='Oui'&&r.marge==='Oui'&&r.leger==='Oui'&&r.conviction==='Oui'&&(r.meca==='Oui'||r.avatar==='Oui'));
+  return {cnt,dec:go?'GO':(cnt>=4?'À CREUSER':'SKIP')};}
+
+const sheet=document.getElementById('sheet');
+function xin(type,val,path,extra=''){const v=val===undefined||val===null?'':String(val);
+  if(type==='select'){return `<select class="cellin" data-path="${path}">${extra.split('|').map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;}
+  return `<input class="cellin" type="${type==='number'?'number':'text'}" value="${v.replace(/"/g,'&quot;')}" data-path="${path}" ${type==='number'?'step="any"':''}>`;}
+function trow(cells,cls=''){return `<tr class="${cls}">${Array.isArray(cells)?cells.join(''):cells}</tr>`;}
+function thp(t){return `<th>${t}</th>`;}
+function tdx(inner){return `<td class="calc">${inner}</td>`;}
+function tdx2(inner){return `<td>${inner}</td>`;}
+function render(){if(cur==='calc')return renderCalc();if(cur==='pays')return renderPays();if(cur==='m1')return renderM1();if(cur==='m2')return renderM2();if(cur==='pipeline')return renderPipeline();}
+
+function calcVals(){const c=country(S.calc.country),rate=USD2L[c.dev]||1;
+  const cost=num(S.calc.cost),ship=num(S.calc.ship),qty=num(S.calc.qty)||1,price=num(S.calc.price),cpa=num(S.calc.cpa),sf=num(S.calc.shopfee)/100;
+  const localCost=(cost+ship)*qty*rate,duty=localCost*(c.droit/100),cogs=localCost+duty;
+  const ht=price/(1+c.tva/100),pay=price*(c.pay/100),shop=price*sf;
+  const gm=ht-cogs-pay-shop,gmp=ht?gm/ht:0,mult=(cogs/qty)?price/(cogs/qty):0;
+  const beRoas=gm?ht/gm:0,profit=gm-cpa,aov=price*1.6;
+  const ok=(ht>=60*rate)&&(mult>=3)&&(profit>0);return {c,rate,cogs,ht,gm,gmp,mult,beRoas,profit,aov,ok};}
+function calcResultsHTML(){const v=calcVals(),c=v.c,sym=c.sym;
+  const vt=v.ok?'VIABLE (règle Evolve)':(v.profit>0?'Marge OK — vérifie AOV / multiplicateur':'NON RENTABLE en l’état');
+  const cls=v.ok?'b-green':(v.profit>0?'b-amber':'b-red');
+  return `<div class="res">
+    <div class="box"><b>Devise · TVA</b><span>${c.dev} · ${c.tva}%</span></div>
+    <div class="box"><b>Coût débarqué / cmde</b><span>${money(v.cogs,sym)}</span></div>
+    <div class="box"><b>Prix HT</b><span>${money(v.ht,sym)}</span></div>
+    <div class="box"><b>Marge brute / cmde</b><span>${money(v.gm,sym)}</span></div>
+    <div class="box"><b>Marge brute %</b><span>${(v.gmp*100).toFixed(1)}%</span></div>
+    <div class="box"><b>Multiplicateur coût+ship</b><span>${v.mult.toFixed(2)}x</span></div>
+    <div class="box"><b>Breakeven ROAS</b><span>${v.beRoas.toFixed(2)}x</span></div>
+    <div class="box"><b>Breakeven CPA</b><span>${money(v.gm,sym)}</span></div>
+    <div class="box"><b>Profit net / cmde</b><span>${money(v.profit,sym)}</span></div>
+    <div class="box"><b>AOV estimé (bundle x1.6)</b><span>${money(v.aov,sym)}</span></div>
+  </div>
+  <div class="verdict"><span class="badge ${cls}">${vt}</span></div>
+  <p class="small">CPM réf. ${c.cpm}$ · CVR réf. ${c.cvr}% · ${c.note}</p>`;}
+function renderCalc(){const c=country(S.calc.country);
+  sheet.innerHTML=`<div class="sheet"><div class="hint">Modifie une valeur : les résultats se mettent à jour et se sauvegardent instantanément.</div>
+  <div class="calcgrid">
+    <div>
+      <div class="field"><label>Pays / marché</label><select data-calc="country">${S.countries.map(x=>`<option value="${x.code}" ${x.code===c.code?'selected':''}>${x.nom} (${x.dev})</option>`).join('')}</select></div>
+      <div class="field"><label>Coût produit unitaire (USD)</label><input type="number" step="any" data-calc="cost" value="${num(S.calc.cost)}"></div>
+      <div class="field"><label>Shipping unitaire (USD)</label><input type="number" step="any" data-calc="ship" value="${num(S.calc.ship)}"></div>
+      <div class="field"><label>Unités par commande</label><input type="number" step="1" data-calc="qty" value="${num(S.calc.qty)}"></div>
+      <div class="field"><label>Prix de vente local (TTC)</label><input type="number" step="any" data-calc="price" value="${num(S.calc.price)}"></div>
+      <div class="field"><label>CPA cible / coût pub par commande</label><input type="number" step="any" data-calc="cpa" value="${num(S.calc.cpa)}"></div>
+      <div class="field"><label>Frais plateforme (Shopify) %</label><input type="number" step="any" data-calc="shopfee" value="${num(S.calc.shopfee)}"></div>
+    </div>
+    <div id="calcRes">${calcResultsHTML()}</div>
+  </div></div>`;
+  const resEl=sheet.querySelector('#calcRes');
+  sheet.querySelectorAll('[data-calc]').forEach(el=>{const ev=el.tagName==='SELECT'?'change':'input';
+    el.addEventListener(ev,()=>{S.calc[el.dataset.calc]=el.type==='number'?num(el.value):el.value;save();resEl.innerHTML=calcResultsHTML();});});}
+
+function renderPays(){const cols=[['code','Code','text'],['nom','Pays','text'],['dev','Devise','text'],['sym','Symb.','text'],['tva','TVA %','number'],['pay','Frais %','number'],['droit','Droits %','number'],['cpm','CPM $','number'],['cvr','CVR %','number'],['ship','Livraison $','number'],['note','Notes','text']];
+  sheet.innerHTML=`<div class="sheet"><div class="hint">Table source : le calculateur et les méthodes s'appuient sur ces valeurs.</div>
+  <table class="grid"><tr>${cols.map(c=>thp(c[1])).join('')}</tr>
+  ${S.countries.map((r,i)=>trow(cols.map(c=>tdx2(`<input class="cellin" type="${c[2]}" step="any" value="${String(r[c[0]]).replace(/"/g,'&quot;')}" data-sheet="countries" data-i="${i}" data-k="${c[0]}">`)))).join('')}
+  </table></div>`;bindGrid();}
+
+function renderM1(){const cols=[['produit','Produit','text'],['lien','Lien produit concurrent','text'],['plateforme','Plateforme','select|TikTok|Meta|Autre'],['prix','Prix vente','number'],['cost','Coût','number'],['ship','Shipping','number'],['ventes','Ventes 7j','text'],['tendance','Tendance','select|Forte hausse|Stable|Plate|Déclin'],['marque','Grande marque','select|Non|Oui'],['tm','Trademark','select|Non|Oui'],['angle','Angle','text'],['avatar','Avatar sous-servi','select|Non|Oui'],['meca','Nouv. mécanisme','select|Non|Oui'],['poids','Poids kg','number'],['notes','Notes','text']];
+  sheet.innerHTML=`<div class="sheet"><div class="hint">Score & verdict automatiques (pénalise marque/trademark, valorise tendance, avatar, mécanisme, AOV, marge).</div>
+  <table class="grid"><tr>${cols.map(c=>thp(c[1])).join('')}${thp('AOV≥60')}${thp('Marge x')}${thp('Marge≥3x')}${thp('Score')}${thp('Verdict')}</tr>
+  ${S.m1.map((r,i)=>{const m=m1compute(r);
+    const cells=cols.map(c=>{
+      if(c[0]==='lien'){const v=String(r.lien||'');const href=v?(v.match(/^https?:\/\//)?v:'https://'+v):'';
+        return tdx2(`<div class="linkcell">${xin('text',v,`m1.${i}.lien`)}<a class="openlink" ${href?`href="${href}"`:'hidden'} target="_blank" rel="noopener" title="Ouvrir le lien">${IC.arrow}</a></div>`);}
+      return tdx2(c[2].startsWith('select')?xin('select',r[c[0]],`m1.${i}.${c[0]}`,c[2].split('|').slice(1).join('|')):xin(c[2],r[c[0]],`m1.${i}.${c[0]}`));}).join('');
+    const vc=m.verdict==='WIN'?'b-green':(m.verdict==='À TESTER'?'b-amber':'b-red');
+    return trow(cells+tdx(m.aovok?'Oui':'Non')+tdx(m.mult.toFixed(1)+'x')+tdx(m.margeok?'Oui':'Non')+tdx(m.score)+`<td class="calc"><span class="badge ${vc}">${m.verdict}</span></td>`);}).join('')}
+  </table></div>`;bindGrid();}
+
+function renderM2(){const cols=[['produit','Produit / Idée','text'],['aov','AOV≥60','select|Non|Oui'],['marge','Marge≥3x','select|Non|Oui'],['tendance','Tendance OK','select|Non|Oui'],['leger','Léger','select|Non|Oui'],['desir','Désir /5','number'],['scope','Scope /5','number'],['aware','Awareness','select|Unaware|Problem aware|Solution aware|Product aware|Most aware'],['soph','Sophistication','number'],['demarque','Comment je me démarque','text'],['meca','Mécanisme','select|Non|Oui'],['avatar','Avatar','select|Non|Oui'],['conviction','Conviction','select|Non|Oui']];
+  sheet.innerHTML=`<div class="sheet"><div class="hint">Décision auto : GO si AOV + marge + léger + conviction et (mécanisme OU avatar).</div>
+  <table class="grid"><tr>${cols.map(c=>thp(c[1])).join('')}${thp('Oui')}${thp('Décision')}</tr>
+  ${S.m2.map((r,i)=>{const m=m2compute(r);
+    const cells=cols.map(c=>tdx2(c[2].startsWith('select')?xin('select',r[c[0]],`m2.${i}.${c[0]}`,c[2].split('|').slice(1).join('|')):xin(c[2],r[c[0]],`m2.${i}.${c[0]}`))).join('');
+    const vc=m.dec==='GO'?'b-green':(m.dec==='À CREUSER'?'b-amber':'b-red');
+    return trow(cells+tdx(m.cnt)+`<td class="calc"><span class="badge ${vc}">${m.dec}</span></td>`);}).join('')}
+  </table></div>`;bindGrid();}
+
+function renderPipeline(){const cols=[['produit','Produit','text'],['methode','Méthode','select|Kalodata|Brand Building|8-Figure|Autre'],['date','Date','text'],['statut','Statut','select|À tester|En test|Win|Perdant|Kill'],['depense','Dépense','number'],['ventes','Ventes','number'],['decision','Décision','text']];
+  sheet.innerHTML=`<div class="sheet"><div class="hint">Suivi global : le ROAS réel se calcule tout seul.</div>
+  <table class="grid"><tr>${cols.map(c=>thp(c[1])).join('')}${thp('ROAS réel')}</tr>
+  ${S.pipeline.map((r,i)=>{const roas=num(r.depense)>0?(num(r.ventes)/num(r.depense)):0;
+    const cells=cols.map(c=>tdx2(c[2].startsWith('select')?xin('select',r[c[0]],`pipeline.${i}.${c[0]}`,c[2].split('|').slice(1).join('|')):xin(c[2],r[c[0]],`pipeline.${i}.${c[0]}`))).join('');
+    return trow(cells+tdx(roas?roas.toFixed(2)+'x':'—'));}).join('')}
+  </table></div>`;bindGrid();}
+
+function bindGrid(){sheet.querySelectorAll('[data-sheet],[data-path]').forEach(el=>{const ev=el.tagName==='SELECT'?'change':'input';
+  el.addEventListener(ev,()=>{const val=el.type==='number'?num(el.value):el.value;
+    if(el.dataset.sheet==='countries'){S.countries[+el.dataset.i][el.dataset.k]=val;}else{const [sh,i,k]=el.dataset.path.split('.');S[sh][+i][k]=val;
+      const op=el.closest('.linkcell')&&el.closest('.linkcell').querySelector('.openlink');
+      if(op){const v=String(el.value||'').trim();if(v){op.href=v.match(/^https?:\/\//)?v:'https://'+v;op.hidden=false;}else{op.hidden=true;}}}
+    save();updateCalcs();});});}
+function updateCalcs(){
+  if(cur==='m1'){document.querySelectorAll('#sheet table.grid tr').forEach((tr,idx)=>{if(idx===0)return;const i=idx-1;if(!S.m1[i])return;const m=m1compute(S.m1[i]);const tds=tr.querySelectorAll('td.calc');if(tds.length>=5){tds[0].textContent=m.aovok?'Oui':'Non';tds[1].textContent=m.mult.toFixed(1)+'x';tds[2].textContent=m.margeok?'Oui':'Non';tds[3].textContent=m.score;tds[4].innerHTML=`<span class="badge ${m.verdict==='WIN'?'b-green':(m.verdict==='À TESTER'?'b-amber':'b-red')}">${m.verdict}</span>`;}});}
+  if(cur==='m2'){document.querySelectorAll('#sheet table.grid tr').forEach((tr,idx)=>{if(idx===0)return;const i=idx-1;if(!S.m2[i])return;const m=m2compute(S.m2[i]);const tds=tr.querySelectorAll('td.calc');if(tds.length>=2){tds[0].textContent=m.cnt;tds[1].innerHTML=`<span class="badge ${m.dec==='GO'?'b-green':(m.dec==='À CREUSER'?'b-amber':'b-red')}">${m.dec}</span>`;}});}
+  if(cur==='pipeline'){document.querySelectorAll('#sheet table.grid tr').forEach((tr,idx)=>{if(idx===0)return;const i=idx-1;if(!S.pipeline[i])return;const roas=num(S.pipeline[i].depense)>0?(num(S.pipeline[i].ventes)/num(S.pipeline[i].depense)):0;const tds=tr.querySelectorAll('td.calc');if(tds[0])tds[0].textContent=roas?roas.toFixed(2)+'x':'—';});}}
+
+function dl(name,content,type){const b=new Blob([content],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
+function exportCsv(){let header=[],rows=[];
+  if(cur==='pays'){header=['Code','Pays','Devise','Symb.','TVA %','Frais %','Droits %','CPM $','CVR %','Livraison $','Notes'];rows=S.countries.map(r=>[r.code,r.nom,r.dev,r.sym,r.tva,r.pay,r.droit,r.cpm,r.cvr,r.ship,r.note]);}
+  else if(cur==='m1'){header=['Produit','Lien','Plateforme','Prix','Coût','Shipping','Ventes 7j','Tendance','Grande marque','Trademark','Angle','Avatar','Mécanisme','Poids','Notes','AOV≥60','Marge x','Marge≥3x','Score','Verdict'];rows=S.m1.map(r=>{const m=m1compute(r);return [r.produit,r.lien,r.plateforme,r.prix,r.cost,r.ship,r.ventes,r.tendance,r.marque,r.tm,r.angle,r.avatar,r.meca,r.poids,r.notes,m.aovok?'Oui':'Non',m.mult.toFixed(1),m.margeok?'Oui':'Non',m.score,m.verdict];});}
+  else if(cur==='m2'){header=['Produit','AOV','Marge','Tendance','Léger','Désir','Scope','Awareness','Sophistication','Démarque','Mécanisme','Avatar','Conviction','Oui','Décision'];rows=S.m2.map(r=>{const m=m2compute(r);return [r.produit,r.aov,r.marge,r.tendance,r.leger,r.desir,r.scope,r.aware,r.soph,r.demarque,r.meca,r.avatar,r.conviction,m.cnt,m.dec];});}
+  else if(cur==='pipeline'){header=['Produit','Méthode','Date','Statut','Dépense','Ventes','Décision','ROAS'];rows=S.pipeline.map(r=>[r.produit,r.methode,r.date,r.statut,r.depense,r.ventes,r.decision,num(r.depense)>0?(num(r.ventes)/num(r.depense)).toFixed(2):'']);}
+  else{header=['Champ','Valeur'];rows=Object.entries(S.calc);}
+  const csv=[header,...rows].map(r=>r.map(v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`).join(';')).join('\n');dl('evolve-'+cur+'.csv','\ufeff'+csv,'text/csv');}
+
+/* checklist */
+const CHECKS=[['Regarder Désir + Awareness + Sophistication','Base'],['Compte Kalodata créé (code evolve10)','Setup'],['15-20 produits listés (Kalodata, 7j, >15$)','Recherche'],['Marques connues éliminées','Filtre'],['Trademark vérifié (USPTO/Claude)','Filtre'],['CA concurrent estimé (SimilarWeb)','Recherche'],['Angles + avis analysés','Recherche'],['Meta Ads Library + Atria vérifiés','Recherche'],['Google Trends : non déclinante','Filtre'],['AOV ≥ 60 $ confirmé','Économie'],['Marge ≥ 3x confirmée','Économie'],['Mécanisme OU avatar identifié','Différenciation'],['Devis fournisseur demandé','Sourcing'],['10-20 vidéos rip + metadata nettoyées','Créas'],['Créas propres créées','Créas'],['Landing page construite','Lancement'],['Campagne lancée + KPIs suivis','Lancement'],['Boucle de feedback faite','Apprentissage']];
+function renderChecks(){const w=document.getElementById('checkWrap');
+  w.innerHTML=CHECKS.map((c,i)=>{const done=S.checks[i];return `<div class="check ${done?'done':''}"><input type="checkbox" id="ck${i}" ${done?'checked':''}><label for="ck${i}"><b>${c[0]}</b> <span class="badge b-grey">${c[1]}</span></label></div>`;}).join('');
+  w.querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{const i=el.id.slice(2);S.checks[i]=el.checked;save();el.closest('.check').classList.toggle('done',el.checked);updateProgress();}));updateProgress();}
+function updateProgress(){const n=Object.values(S.checks).filter(Boolean).length;const pct=Math.round(n/CHECKS.length*100);
+  const t=document.getElementById('progressTxt'),b=document.getElementById('progressBar');if(t)t.textContent=pct+' %';if(b)b.style.width=pct+'%';}
+
+/* copy + theme */
+function copyTpl(id){const t=document.getElementById(id).innerText;navigator.clipboard.writeText(t).then(()=>{const b=window.event&&window.event.target;if(b){const o=b.textContent;b.textContent='Copié';setTimeout(()=>b.textContent=o,1100);}});}
+function applyTheme(){const dark=document.documentElement.getAttribute('data-theme')==='dark';document.getElementById('themeBtn').innerHTML=(dark?IC.sun:IC.moon)+' Thème';}
+document.getElementById('themeBtn').onclick=()=>{const h=document.documentElement;const t=h.getAttribute('data-theme')==='dark'?'light':'dark';h.setAttribute('data-theme',t);localStorage.setItem('evolve_theme',t);applyTheme();};
+if(localStorage.getItem('evolve_theme')==='light')document.documentElement.setAttribute('data-theme','light');
+applyTheme();
+
+/* nav active + crumb + search */
+const links=[...document.querySelectorAll('nav a')];
+const crumb=document.getElementById('crumb');
+function setActive(id){
+  links.forEach(a=>a.classList.toggle('active',a.dataset.id===id));
+  const m=CMAP[id]||CMAP.accueil;
+  crumb.className='crumb c-'+m.c;
+  crumb.innerHTML=`<span class="cdot">${IC[m.ic]}</span><span>${m.t}</span>`;
+}
+window.addEventListener('scroll',()=>{
+  if(window.scrollY<80){setActive('accueil');return;}
+  let c='accueil';document.querySelectorAll('section').forEach(s=>{if(window.scrollY>=s.offsetTop-140)c=s.id;});
+  setActive(c);
+},{passive:true});
+document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();links.forEach(a=>a.style.display=a.textContent.toLowerCase().includes(q)?'':'none');});
+
+/* init */
+setActive('accueil');
+render();renderChecks();
+</script>
+</body>
+</html>
