@@ -298,7 +298,7 @@ COUNTRIES_DEFAULT.forEach(c=>{if(VAT_ONLY.includes(c.code))c.droit=0;});
 const USD2L={EUR:0.92,GBP:0.79,USD:1,CAD:1.36,MXN:17.5,CHF:0.88,SEK:10.5,PLN:4.0,AUD:1.5,NZD:1.65,AED:3.67,SAR:3.75,BRL:5.0,JPY:150,SGD:1.34};
 function defaults(){return{
   countries:JSON.parse(JSON.stringify(COUNTRIES_DEFAULT)),
-  calc:{country:'FR',cost:8,ship:4,qty:1,price:39.9,cpa:18,shopfee:0,spend:100,cpm:11,ctr:1.5,cvr:1.4},
+  calc:{country:'FR',cost:8,ship:4,qty:1,price:39.9,cpa:18,shopfee:0,mode:'funnel',spend:100,cpm:11,ctr:1.5,cvr:1.4},
   m1:[{produit:'Correcteur anti-cernes',lien:'kalodata.com',plateforme:'TikTok',prix:32,cost:9,ship:3,ventes:'1 980',tendance:'Forte hausse',marque:'Non',tm:'Non',angle:'Transformation',avatar:'Oui',meca:'Oui',poids:0.1,notes:''}],
   m2:[{produit:'Collier anti-aboiement',aov:'Oui',marge:'Oui',tendance:'Oui',leger:'Oui',desir:4,scope:4,aware:'Solution aware',soph:3,demarque:'Renommer la techno',meca:'Oui',avatar:'Non',conviction:'Oui'}],
   pipeline:[{produit:'',methode:'Kalodata',date:'',statut:'À tester',depense:0,ventes:0,decision:''}],
@@ -626,22 +626,26 @@ function calcVals(){const c=country(S.calc.country),rate=USD2L[c.dev]||1;
   return {c,rate,cogs,ht,vat,fees,gm,gmp,mult,beRoas,profit,ok};}
 function simVals(){const v=calcVals(),c=v.c,sym=c.sym,price=num(S.calc.price);
   const spend=num(S.calc.spend),cpm=num(S.calc.cpm),ctr=num(S.calc.ctr),cvr=num(S.calc.cvr);
+  const mode=S.calc.mode||'funnel';
   const impressions=cpm>0?spend/cpm*1000:0;
   const clicks=impressions*ctr/100;
-  const orders=clicks*cvr/100;
-  const cpaReal=orders>0?spend/orders:0;
-  const caDay=orders*price;
-  const roas=spend>0?caDay/spend:0;
+  let orders,cpaReal;
+  if(mode==='cpa'){cpaReal=num(S.calc.cpa);orders=cpaReal>0?spend/cpaReal:0;}
+  else{orders=clicks*cvr/100;cpaReal=orders>0?spend/orders:0;}
+  const caDay=orders*price,roas=spend>0?caDay/spend:0;
   const vatDay=orders*v.vat,cogsDay=orders*v.cogs,feesDay=orders*v.fees,gmDay=orders*v.gm,htDay=orders*v.ht;
   const profitDay=gmDay-spend;
+  const profitPerOrder=v.gm-cpaReal;
   const netPct=htDay?profitDay/htDay:0;
-  return {v,c,price,spend,impressions,clicks,orders,cpaReal,caDay,roas,vatDay,cogsDay,feesDay,gmDay,htDay,profitDay,caMonth:caDay*30,profitMonth:profitDay*30,netPct};}
+  return {v,c,price,spend,impressions,clicks,orders,cpaReal,profitPerOrder,caDay,roas,vatDay,cogsDay,feesDay,gmDay,htDay,profitDay,caMonth:caDay*30,profitMonth:profitDay*30,netPct,mode};}
 function calcResultsHTML(){const v=calcVals(),c=v.c,sym=c.sym;
   const vt=v.ok?'VIABLE (règle Evolve)':(v.profit>0?'Marge OK — vérifie AOV / multiplicateur':'NON RENTABLE en l’état');
   const cls=v.ok?'b-green':(v.profit>0?'b-amber':'b-red');
   const s=simVals();
   const row=(lab,val,strong)=>`<tr><td${strong?' style="font-weight:750;color:var(--text)"':''}>${lab}</td><td style="text-align:right;font-variant-numeric:tabular-nums${strong?';font-weight:750;color:var(--text)':''}">${val}</td></tr>`;
-  return `<div class="res">
+  const h3=t=>`<h3 style="margin:22px 0 8px;font-size:13px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em">${t}</h3>`;
+  return `${h3('Économie produit — par commande')}
+  <div class="res">
     <div class="box"><b>Coût débarqué / cmde</b><span>${money(v.cogs,sym)}</span></div>
     <div class="box"><b>Prix HT (hors TVA)</b><span>${money(v.ht,sym)}</span></div>
     <div class="box"><b>Marge brute / cmde</b><span>${money(v.gm,sym)}</span></div>
@@ -649,37 +653,39 @@ function calcResultsHTML(){const v=calcVals(),c=v.c,sym=c.sym;
     <div class="box"><b>Breakeven CPA</b><span>${money(v.gm,sym)}</span></div>
     <div class="box"><b>Breakeven ROAS (CA TTC)</b><span>${v.beRoas.toFixed(2)}x</span></div>
     <div class="box"><b>Multiplicateur coût+ship</b><span>${v.mult.toFixed(2)}x</span></div>
-    <div class="box"><b>Profit net / cmde</b><span>${money(v.profit,sym)}</span></div>
+    <div class="box"><b>CPA vs breakeven</b><span>${v.gm>0&&s.cpaReal<=v.gm?'OK':'Trop cher'}</span></div>
   </div>
   <div class="verdict"><span class="badge ${cls}">${vt}</span></div>
 
-  <h3 style="margin:22px 0 8px;font-size:14px;color:var(--text)">Simulateur de scaling — par jour / par mois</h3>
+  ${h3('Acquisition & P&L — jour / mois')}
   <div class="res">
     <div class="box"><b>Impressions / jour</b><span>${Math.round(s.impressions).toLocaleString('fr-FR')}</span></div>
     <div class="box"><b>Clics / jour</b><span>${Math.round(s.clicks).toLocaleString('fr-FR')}</span></div>
     <div class="box"><b>Commandes / jour</b><span>${s.orders.toFixed(1)}</span></div>
-    <div class="box"><b>CPA réel</b><span>${money(s.cpaReal,sym)}</span></div>
+    <div class="box"><b>CPA ${s.mode==='cpa'?'(saisi)':'(réel funnel)'}</b><span>${money(s.cpaReal,sym)}</span></div>
+    <div class="box"><b>Profit / commande</b><span>${money(s.profitPerOrder,sym)}</span></div>
+    <div class="box"><b>ROAS réel</b><span>${s.roas.toFixed(2)}x</span></div>
     <div class="box"><b>CA / jour</b><span>${money(s.caDay,sym)}</span></div>
     <div class="box"><b>CA / mois (x30)</b><span>${money(s.caMonth,sym)}</span></div>
-    <div class="box"><b>ROAS réel</b><span>${s.roas.toFixed(2)}x</span></div>
     <div class="box"><b>Marge nette %</b><span>${(s.netPct*100).toFixed(1)}%</span></div>
+    <div class="box" style="border-color:${s.profitMonth>0?'var(--emerald-line)':'var(--rose-line)'}"><b>Profit / mois (x30)</b><span style="font-size:20px">${money(s.profitMonth,sym)}</span></div>
   </div>
   <div class="res" style="grid-template-columns:1fr">
-    <div class="box" style="border-color:${s.profitDay>0?'var(--emerald-line)':'var(--rose-line)'}"><b>Profit / jour</b><span style="font-size:22px">${money(s.profitDay,sym)}</span></div>
-    <div class="box" style="border-color:${s.profitMonth>0?'var(--emerald-line)':'var(--rose-line)'}"><b>Profit / mois (x30)</b><span style="font-size:28px">${money(s.profitMonth,sym)}</span></div>
+    <div class="box" style="border-color:${s.profitDay>0?'var(--emerald-line)':'var(--rose-line)'}"><b>Profit / jour</b><span style="font-size:24px">${money(s.profitDay,sym)}</span></div>
   </div>
 
-  <h3 style="margin:22px 0 8px;font-size:14px;color:var(--text)">Détail du profit / jour (transparence des coûts)</h3>
+  ${h3('Détail du profit / jour — chaque métrique reliée')}
   <table>
     ${row('CA encaissé (TTC)', money(s.caDay,sym), true)}
     ${row('− TVA reversée', '− '+money(s.vatDay,sym))}
     ${row('− Coût produit + shipping + douane', '− '+money(s.cogsDay,sym))}
     ${row('− Frais paiement + plateforme', '− '+money(s.feesDay,sym))}
     ${row('= Marge avant publicité', money(s.gmDay,sym), true)}
-    ${row('− Dépense publicité', '− '+money(s.spend,sym))}
+    ${row('− Dépense publicité (−'+money(s.spend,sym)+')', '− '+money(s.spend,sym))}
     ${row('= PROFIT / JOUR', money(s.profitDay,sym), true)}
+    ${row('Profit / mois (x30)', money(s.profitMonth,sym), true)}
   </table>
-  <p class="small">Le <b>CA</b> dépend du prix et du funnel (CPM, CTR, CVR). Le <b>profit</b> dépend en plus du coût produit, du shipping, de la TVA et des frais. TVA ${c.tva}% · droits ${c.droit}% · frais paiement ${c.pay}% · plateforme ${num(S.calc.shopfee)}% · ${c.note}</p>`;}
+  <p class="small">Tout est relié : <b>${s.mode==='cpa'?'CPA saisi':'CPM·CTR·CVR'}</b> → commandes → <b>CPA ${money(s.cpaReal,sym)}</b> → profit. Change n'importe quelle entrée, tout se recalcule. TVA ${c.tva}% · droits ${c.droit}% · frais ${c.pay}% + ${num(S.calc.shopfee)}%.</p>`;}
 function renderCalc(){const c=country(S.calc.country);
   sheet.innerHTML=`<div class="sheet"><div class="hint">Modifie une valeur : les résultats se mettent à jour et se sauvegardent instantanément.</div>
   <div class="calcgrid">
@@ -689,13 +695,14 @@ function renderCalc(){const c=country(S.calc.country);
       <div class="field"><label>Shipping unitaire (USD)</label><input type="number" step="any" data-calc="ship" value="${num(S.calc.ship)}"></div>
       <div class="field"><label>Unités par commande</label><input type="number" step="1" data-calc="qty" value="${num(S.calc.qty)}"></div>
       <div class="field"><label>Prix de vente local (TTC)</label><input type="number" step="any" data-calc="price" value="${num(S.calc.price)}"></div>
-      <div class="field"><label>CPA cible / coût pub par commande</label><input type="number" step="any" data-calc="cpa" value="${num(S.calc.cpa)}"></div>
       <div class="field"><label>Frais plateforme (Shopify) %</label><input type="number" step="any" data-calc="shopfee" value="${num(S.calc.shopfee)}"></div>
-      <h3 style="margin:16px 0 4px;font-size:13px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em">Simulateur de scaling</h3>
+      <h3 style="margin:16px 0 4px;font-size:13px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em">Acquisition (publicité)</h3>
+      <div class="field"><label>CPA calculé par</label><select data-calc="mode"><option value="funnel" ${S.calc.mode==='funnel'?'selected':''}>Funnel (CPM · CTR · CVR)</option><option value="cpa" ${S.calc.mode==='cpa'?'selected':''}>CPA cible (saisi)</option></select></div>
       <div class="field"><label>Dépense pub / jour (local)</label><input type="number" step="any" data-calc="spend" value="${num(S.calc.spend)}"></div>
       <div class="field"><label>CPM (local)</label><input type="number" step="any" data-calc="cpm" value="${num(S.calc.cpm)}"></div>
       <div class="field"><label>CTR %</label><input type="number" step="any" data-calc="ctr" value="${num(S.calc.ctr)}"></div>
       <div class="field"><label>CVR % (taux de conversion)</label><input type="number" step="any" data-calc="cvr" value="${num(S.calc.cvr)}"></div>
+      <div class="field"><label>CPA cible (utilisé en mode CPA)</label><input type="number" step="any" data-calc="cpa" value="${num(S.calc.cpa)}"></div>
     </div>
     <div id="calcRes">${calcResultsHTML()}</div>
   </div></div>`;
