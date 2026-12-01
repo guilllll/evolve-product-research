@@ -619,10 +619,11 @@ function render(){if(cur==='calc')return renderCalc();if(cur==='pays')return ren
 function calcVals(){const c=country(S.calc.country),rate=USD2L[c.dev]||1;
   const cost=num(S.calc.cost),ship=num(S.calc.ship),qty=num(S.calc.qty)||1,price=num(S.calc.price),cpa=num(S.calc.cpa),sf=num(S.calc.shopfee)/100;
   const localCost=(cost+ship)*qty*rate,duty=localCost*(c.droit/100),cogs=localCost+duty;
-  const ht=price/(1+c.tva/100),pay=price*(c.pay/100),shop=price*sf;
-  const gm=ht-cogs-pay-shop,gmp=ht?gm/ht:0,mult=(cogs/qty)?price/(cogs/qty):0;
+  const ht=price/(1+c.tva/100),vat=price-ht,pay=price*(c.pay/100),shop=price*sf,fees=pay+shop;
+  const gm=ht-cogs-fees,gmp=ht?gm/ht:0,mult=cogs>0?price/cogs:0;
   const beRoas=gm?price/gm:0,profit=gm-cpa;
-  const ok=(price>=60*rate)&&(mult>=3)&&(profit>0);return {c,rate,cogs,ht,gm,gmp,mult,beRoas,profit,ok};}
+  const ok=(price>=60*rate)&&(mult>=3)&&(profit>0);
+  return {c,rate,cogs,ht,vat,fees,gm,gmp,mult,beRoas,profit,ok};}
 function simVals(){const v=calcVals(),c=v.c,sym=c.sym,price=num(S.calc.price);
   const spend=num(S.calc.spend),cpm=num(S.calc.cpm),ctr=num(S.calc.ctr),cvr=num(S.calc.cvr);
   const impressions=cpm>0?spend/cpm*1000:0;
@@ -631,27 +632,28 @@ function simVals(){const v=calcVals(),c=v.c,sym=c.sym,price=num(S.calc.price);
   const cpaReal=orders>0?spend/orders:0;
   const caDay=orders*price;
   const roas=spend>0?caDay/spend:0;
-  const profitDay=orders*v.gm-spend;
-  const netPct=caDay?profitDay/(caDay/(1+c.tva/100)):0;
-  return {v,c,price,spend,impressions,clicks,orders,cpaReal,caDay,roas,profitDay,caMonth:caDay*30,profitMonth:profitDay*30,netPct};}
+  const vatDay=orders*v.vat,cogsDay=orders*v.cogs,feesDay=orders*v.fees,gmDay=orders*v.gm,htDay=orders*v.ht;
+  const profitDay=gmDay-spend;
+  const netPct=htDay?profitDay/htDay:0;
+  return {v,c,price,spend,impressions,clicks,orders,cpaReal,caDay,roas,vatDay,cogsDay,feesDay,gmDay,htDay,profitDay,caMonth:caDay*30,profitMonth:profitDay*30,netPct};}
 function calcResultsHTML(){const v=calcVals(),c=v.c,sym=c.sym;
   const vt=v.ok?'VIABLE (règle Evolve)':(v.profit>0?'Marge OK — vérifie AOV / multiplicateur':'NON RENTABLE en l’état');
   const cls=v.ok?'b-green':(v.profit>0?'b-amber':'b-red');
   const s=simVals();
-  const pCls=s.profitDay>0?'b-green':(s.profitDay===0?'b-amber':'b-red');
+  const row=(lab,val,strong)=>`<tr><td${strong?' style="font-weight:750;color:var(--text)"':''}>${lab}</td><td style="text-align:right;font-variant-numeric:tabular-nums${strong?';font-weight:750;color:var(--text)':''}">${val}</td></tr>`;
   return `<div class="res">
     <div class="box"><b>Coût débarqué / cmde</b><span>${money(v.cogs,sym)}</span></div>
     <div class="box"><b>Prix HT (hors TVA)</b><span>${money(v.ht,sym)}</span></div>
     <div class="box"><b>Marge brute / cmde</b><span>${money(v.gm,sym)}</span></div>
     <div class="box"><b>Marge brute %</b><span>${(v.gmp*100).toFixed(1)}%</span></div>
     <div class="box"><b>Breakeven CPA</b><span>${money(v.gm,sym)}</span></div>
-    <div class="box"><b>Breakeven ROAS (sur CA TTC)</b><span>${v.beRoas.toFixed(2)}x</span></div>
+    <div class="box"><b>Breakeven ROAS (CA TTC)</b><span>${v.beRoas.toFixed(2)}x</span></div>
     <div class="box"><b>Multiplicateur coût+ship</b><span>${v.mult.toFixed(2)}x</span></div>
     <div class="box"><b>Profit net / cmde</b><span>${money(v.profit,sym)}</span></div>
   </div>
   <div class="verdict"><span class="badge ${cls}">${vt}</span></div>
 
-  <h3 style="margin:20px 0 8px;font-size:14px;color:var(--text)">Simulateur de scaling — par jour / par mois</h3>
+  <h3 style="margin:22px 0 8px;font-size:14px;color:var(--text)">Simulateur de scaling — par jour / par mois</h3>
   <div class="res">
     <div class="box"><b>Impressions / jour</b><span>${Math.round(s.impressions).toLocaleString('fr-FR')}</span></div>
     <div class="box"><b>Clics / jour</b><span>${Math.round(s.clicks).toLocaleString('fr-FR')}</span></div>
@@ -666,7 +668,18 @@ function calcResultsHTML(){const v=calcVals(),c=v.c,sym=c.sym;
     <div class="box" style="border-color:${s.profitDay>0?'var(--emerald-line)':'var(--rose-line)'}"><b>Profit / jour</b><span style="font-size:22px">${money(s.profitDay,sym)}</span></div>
     <div class="box" style="border-color:${s.profitMonth>0?'var(--emerald-line)':'var(--rose-line)'}"><b>Profit / mois (x30)</b><span style="font-size:28px">${money(s.profitMonth,sym)}</span></div>
   </div>
-  <p class="small">Dépense ${money(s.spend,sym)}/j · CPM ${money(num(S.calc.cpm),sym)} · CTR ${num(S.calc.ctr)}% · CVR ${num(S.calc.cvr)}% · TVA ${c.tva}% · droits ${c.droit}% · ${c.note}</p>`;}
+
+  <h3 style="margin:22px 0 8px;font-size:14px;color:var(--text)">Détail du profit / jour (transparence des coûts)</h3>
+  <table>
+    ${row('CA encaissé (TTC)', money(s.caDay,sym), true)}
+    ${row('− TVA reversée', '− '+money(s.vatDay,sym))}
+    ${row('− Coût produit + shipping + douane', '− '+money(s.cogsDay,sym))}
+    ${row('− Frais paiement + plateforme', '− '+money(s.feesDay,sym))}
+    ${row('= Marge avant publicité', money(s.gmDay,sym), true)}
+    ${row('− Dépense publicité', '− '+money(s.spend,sym))}
+    ${row('= PROFIT / JOUR', money(s.profitDay,sym), true)}
+  </table>
+  <p class="small">Le <b>CA</b> dépend du prix et du funnel (CPM, CTR, CVR). Le <b>profit</b> dépend en plus du coût produit, du shipping, de la TVA et des frais. TVA ${c.tva}% · droits ${c.droit}% · frais paiement ${c.pay}% · plateforme ${num(S.calc.shopfee)}% · ${c.note}</p>`;}
 function renderCalc(){const c=country(S.calc.country);
   sheet.innerHTML=`<div class="sheet"><div class="hint">Modifie une valeur : les résultats se mettent à jour et se sauvegardent instantanément.</div>
   <div class="calcgrid">
